@@ -1,10 +1,13 @@
-use bevy::{prelude::*, window::{MonitorSelection, WindowMode}};
+use bevy::{prelude::*, render::view::Tonemapping, window::{MonitorSelection, WindowMode}};
 use bevy::post_process::bloom::Bloom;
-use player::*;
 
-mod player;
-mod game;
+mod arena;
+mod menu;
+mod select;
+mod state;
+mod ui;
 
+use state::GameState;
 
 fn main() {
     App::new()
@@ -16,31 +19,19 @@ fn main() {
             }),
             ..default()
         }))
-        .add_systems(Startup, setup)
-        .add_systems(Update, move_player)
+        .init_state::<GameState>()
         .insert_resource(ClearColor(Color::srgb(0.1, 0.1, 0.1)))
+        .add_systems(Startup, spawn_camera)
+        .add_plugins((
+            ui::UiPlugin,
+            menu::MenuPlugin,
+            select::SelectPlugin,
+            arena::ArenaPlugin,
+        ))
         .run();
 }
 
-fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut materials: ResMut<Assets<ColorMaterial>>) {
-    commands.spawn((Camera2d, Bloom::NATURAL));
-    commands.spawn((Player::default(),
-        Mesh2d(meshes.add(Circle::new(25.))),
-        MeshMaterial2d(materials.add(PLAYER_COLORS[2])),
-        Transform::from_xyz(0., 0., 2.))
-    );
+/// The camera lives for the whole app, across every screen.
+fn spawn_camera(mut commands: Commands) {
+    commands.spawn((Camera2d, Bloom::NATURAL, Tonemapping::TonyMcMapface));
 }
-
-fn move_player(
-    mut player: Single<&mut Transform, With<player::Player>>,
-    time: Res<Time>,
-    input: Res<ButtonInput<KeyCode>>,
-) {
-    let mut direction = Vec2::ZERO;
-
-    direction.y = (input.pressed(KeyCode::KeyW) as i32 - input.pressed(KeyCode::KeyS) as i32) as f32;
-    direction.x = (input.pressed(KeyCode::KeyD) as i32 - input.pressed(KeyCode::KeyA) as i32) as f32;
-
-    let move_delta = direction.normalize_or_zero() * 500.0 * time.delta_secs();
-    player.translation += move_delta.extend(0.);
-}   
