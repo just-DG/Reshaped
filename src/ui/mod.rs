@@ -15,7 +15,10 @@ impl Plugin for UiPlugin {
 
 /// Marker for buttons that get the standard hover colouring.
 #[derive(Component)]
-pub struct StyledButton;
+pub struct StyledButton {
+    pub fade_time: f32,
+    blend: f32,
+}
 
 /// A full-screen column that centres its children. Tag it with
 /// `DespawnOnExit(state)` so the whole screen is cleaned up on leaving.
@@ -36,7 +39,7 @@ pub fn screen_root() -> Node {
 pub fn button(label: impl Into<String>) -> impl Bundle {
     (
         Button,
-        StyledButton,
+        StyledButton { fade_time: 0.15, blend: 0.0 },
         Hovered::default(),
         Node {
             width: Val::Rem(30.),
@@ -59,9 +62,19 @@ pub fn button(label: impl Into<String>) -> impl Bundle {
 }
 
 fn update_button_colors(
-    buttons: Query<(&Hovered, &mut BackgroundColor), With<StyledButton>>,
+    time: Res<Time>,
+    buttons: Query<(&Hovered, &mut StyledButton, &mut BackgroundColor)>,
 ) {
-    for (hovered, mut bg) in buttons {
-        bg.0 = if hovered.get() { BUTTON_HOVERED } else { BUTTON_IDLE };
+    for (hovered, mut style, mut bg) in buttons {
+        let target = if hovered.get() { 1.0 } else { 0.0 };
+        let step = time.delta_secs() / style.fade_time;
+
+        style.blend = if style.blend < target {
+            (style.blend + step).min(target)
+        } else {
+            (style.blend - step).max(target)
+        };
+
+        bg.0 = BUTTON_IDLE.mix(&BUTTON_HOVERED, style.blend);
     }
 }
