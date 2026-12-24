@@ -79,8 +79,8 @@ pub const GAMEPAD_CONTROL_SCHEMES: GamepadControlScheme = GamepadControlScheme {
     shoot_right: GamepadButton::East,
     shoot_up: GamepadButton::North,
     shoot_down: GamepadButton::South,
-    ability: GamepadButton::RightTrigger2,
-    swap_weapon: GamepadButton::LeftTrigger2,
+    ability: GamepadButton::RightTrigger,
+    swap_weapon: GamepadButton::LeftTrigger,
 };
 
 pub const PLAYER_COLORS: [Color; 4] = [
