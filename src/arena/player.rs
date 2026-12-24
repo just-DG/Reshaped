@@ -18,19 +18,19 @@ pub enum PlayerControlScheme {
 }
 
 pub struct KeyboardControlScheme {
-    move_left: KeyCode,
-    move_right: KeyCode,
-    move_up: KeyCode,
-    move_down: KeyCode,
-    shoot_left: KeyCode,
-    shoot_right: KeyCode,
-    shoot_up: KeyCode,
-    shoot_down: KeyCode,
+    pub move_left: KeyCode,
+    pub move_right: KeyCode,
+    pub move_up: KeyCode,
+    pub move_down: KeyCode,
+    pub shoot_left: KeyCode,
+    pub shoot_right: KeyCode,
+    pub shoot_up: KeyCode,
+    pub shoot_down: KeyCode,
     pub ability: KeyCode,
-    swap_weapon: KeyCode,
+    pub swap_weapon: KeyCode,
 }
 
-pub const PLAYER_CONTROL_SCHEMES: [KeyboardControlScheme; 2] = [
+pub const KEYBOARD_CONTROL_SCHEMES: [KeyboardControlScheme; 2] = [
     KeyboardControlScheme {
         move_left: KeyCode::KeyA,
         move_right: KeyCode::KeyD,
@@ -57,6 +57,32 @@ pub const PLAYER_CONTROL_SCHEMES: [KeyboardControlScheme; 2] = [
     }
 ];
 
+pub struct GamepadControlScheme {
+    pub move_left: GamepadButton,
+    pub move_right: GamepadButton,
+    pub move_up: GamepadButton,
+    pub move_down: GamepadButton,
+    pub shoot_left: GamepadButton,
+    pub shoot_right: GamepadButton,
+    pub shoot_up: GamepadButton,
+    pub shoot_down: GamepadButton,
+    pub ability: GamepadButton,
+    pub swap_weapon: GamepadButton,
+}
+
+pub const GAMEPAD_CONTROL_SCHEMES: GamepadControlScheme = GamepadControlScheme {
+    move_left: GamepadButton::DPadLeft,
+    move_right: GamepadButton::DPadRight,
+    move_up: GamepadButton::DPadUp,
+    move_down: GamepadButton::DPadDown,
+    shoot_left: GamepadButton::West,
+    shoot_right: GamepadButton::East,
+    shoot_up: GamepadButton::North,
+    shoot_down: GamepadButton::South,
+    ability: GamepadButton::RightTrigger2,
+    swap_weapon: GamepadButton::LeftTrigger2,
+};
+
 pub const PLAYER_COLORS: [Color; 4] = [
     Color::srgb(0.13*5., 0.83*5., 0.93*5.),
     Color::srgb(0.91*5., 0.47*5., 0.98*5.),
@@ -70,7 +96,6 @@ pub struct Player {
     pub hp: f64,
     pub control_scheme: PlayerControlScheme,
 }
-
 
 pub struct PlayerPlugin;
 
@@ -128,15 +153,20 @@ fn move_player(
         let mut direction = Vec2::ZERO;
 
         if let PlayerControlScheme::Keyboard(idx) = player.control_scheme {
-            direction.y = (input.pressed(PLAYER_CONTROL_SCHEMES[idx].move_up) as i32 - input.pressed(PLAYER_CONTROL_SCHEMES[idx].move_down) as i32) as f32;
-            direction.x = (input.pressed(PLAYER_CONTROL_SCHEMES[idx].move_right) as i32 - input.pressed(PLAYER_CONTROL_SCHEMES[idx].move_left) as i32) as f32;
+            direction.y = (input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_up) as i32 - input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_down) as i32) as f32;
+            direction.x = (input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_right) as i32 - input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_left) as i32) as f32;
         } else if let PlayerControlScheme::Gamepad(idx) = player.control_scheme  {
             let found = gamepads.into_iter()
                 .enumerate()
                 .find(|(index, _)| *index == idx);
             if let Some((_, (_, gamepad))) = found {
-                direction.y = gamepad.left_stick().y;
-                direction.x = gamepad.left_stick().x;
+                if gamepad.left_stick().distance(Vec2::ZERO) > 0.1 {
+                    direction.y = gamepad.left_stick().y;
+                    direction.x = gamepad.left_stick().x;
+                } else {
+                    direction.y = (gamepad.pressed(GAMEPAD_CONTROL_SCHEMES.move_up) as i32 - gamepad.pressed(GAMEPAD_CONTROL_SCHEMES.move_down) as i32) as f32;
+                    direction.x = (gamepad.pressed(GAMEPAD_CONTROL_SCHEMES.move_right) as i32 - gamepad.pressed(GAMEPAD_CONTROL_SCHEMES.move_left) as i32) as f32;
+                }
             }
         }
 

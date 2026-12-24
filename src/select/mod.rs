@@ -4,14 +4,10 @@
 use bevy::{input::gamepad::GamepadEvent, prelude::*, ui_widgets::Activate};
 
 use crate::{
-    arena::player::{PLAYER_COLORS, PLAYER_CONTROL_SCHEMES, PlayerControlScheme},
-    state::GameState,
-    ui,
+    arena::player::{GAMEPAD_CONTROL_SCHEMES, KEYBOARD_CONTROL_SCHEMES, PLAYER_COLORS, PlayerControlScheme}, state::GameState, ui,
 };
 
 pub const MAX_PLAYERS: usize = 4;
-
-const GAMEPAD_ABILITY: GamepadButton = GamepadButton::South;
 
 const SLOT_INACTIVE: Color = Color::srgb(0.35, 0.35, 0.35);
 
@@ -64,7 +60,7 @@ fn join_players(
     keys: Res<ButtonInput<KeyCode>>,
     gamepads: Query<(Entity, &Gamepad)>,
 ) {
-    let keyboards = PLAYER_CONTROL_SCHEMES
+    let keyboards = KEYBOARD_CONTROL_SCHEMES
         .iter()
         .enumerate()
         .filter(|(_, scheme)| keys.just_pressed(scheme.ability))
@@ -76,7 +72,7 @@ fn join_players(
     let pads = pads
         .into_iter()
         .enumerate()
-        .filter(|(_, (_, pad))| pad.just_pressed(GAMEPAD_ABILITY))
+        .filter(|(_, (_, pad))| pad.just_pressed(GAMEPAD_CONTROL_SCHEMES.ability))
         .map(|(idx, _)| PlayerControlScheme::Gamepad(idx));
 
     for scheme in keyboards.chain(pads) {
