@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use bevy::{input::gamepad, prelude::*};
+use bevy::prelude::*;
 
 use crate::state::GameState;
 
@@ -14,7 +14,7 @@ pub enum PlayerShape{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerControlScheme {
     Keyboard(usize),
-    Gamepad(usize),
+    Gamepad(Entity),
 }
 
 pub struct KeyboardControlScheme {
@@ -83,11 +83,20 @@ pub const GAMEPAD_CONTROL_SCHEMES: GamepadControlScheme = GamepadControlScheme {
     swap_weapon: GamepadButton::LeftTrigger,
 };
 
-pub const PLAYER_COLORS: [Color; 4] = [
-    Color::srgb(0.13*5., 0.83*5., 0.93*5.),
-    Color::srgb(0.91*5., 0.47*5., 0.98*5.),
-    Color::srgb(0.98*5., 0.80*5., 0.08*5.),
-    Color::srgb(0.29*5., 0.87*5., 0.50*5.),
+pub const COLORS_COUNT: usize = 4;
+
+pub const PLAYER_COLORS: [Color; COLORS_COUNT] = [
+    Color::srgb(0.13, 0.83, 0.93),
+    Color::srgb(0.91, 0.47, 0.98),
+    Color::srgb(0.98, 0.80, 0.08),
+    Color::srgb(0.19, 0.83, 0.41),
+];
+
+pub const COLOR_NAMES: [&str; COLORS_COUNT] = [
+    "Cyan",
+    "Magenta",
+    "Yellow",
+    "Green"
 ];
 
 #[derive(Component)]
@@ -112,14 +121,17 @@ pub fn spawn_player(
     shape: PlayerShape,
     size: f32,
     transform: Transform,
-    control_scheme: PlayerControlScheme
+    control_scheme: PlayerControlScheme,
+    color: Color,
 ) {
     let mesh = match shape {
         PlayerShape::Circle => { meshes.add(Circle::new(size)) },
         PlayerShape::Triangle => { meshes.add(polygon_with_width(size * 2., 3)) },
-        PlayerShape::Square => { meshes.add(Rectangle::new(size * 1.8, size * 1.8)) },
-        PlayerShape::Pentagon => { meshes.add(polygon_with_width(size * 2., 5)) }
+        PlayerShape::Square => { meshes.add(Rectangle::new(size * 1.75, size * 1.75)) },
+        PlayerShape::Pentagon => { meshes.add(polygon_with_width(size * 2.25, 5)) }
     };
+
+    let srgb = color.to_srgba();
 
     commands.spawn((
         Player {
@@ -128,7 +140,7 @@ pub fn spawn_player(
             control_scheme
         },
         Mesh2d(mesh),
-        MeshMaterial2d(materials.add(PLAYER_COLORS[0])),
+        MeshMaterial2d(materials.add(Color::srgb(srgb.red * 3.5, srgb.green * 3.5, srgb.blue * 3.5))),
         transform,
         DespawnOnExit(GameState::Arena),
     ));
@@ -155,12 +167,10 @@ fn move_player(
         if let PlayerControlScheme::Keyboard(idx) = player.control_scheme {
             direction.y = (input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_up) as i32 - input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_down) as i32) as f32;
             direction.x = (input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_right) as i32 - input.pressed(KEYBOARD_CONTROL_SCHEMES[idx].move_left) as i32) as f32;
-        } else if let PlayerControlScheme::Gamepad(idx) = player.control_scheme  {
-            let found = gamepads.into_iter()
-                .enumerate()
-                .find(|(index, _)| *index == idx);
-            if let Some((_, (_, gamepad))) = found {
-                if gamepad.left_stick().distance(Vec2::ZERO) > 0.1 {
+        } else if let PlayerControlScheme::Gamepad(ent) = player.control_scheme  {
+            let found = gamepads.into_iter().find(|(entity, _)| *entity == ent);
+            if let Some((_, gamepad)) = found {
+                if gamepad.left_stick().distance(Vec2::ZERO) > 0.3 {
                     direction.y = gamepad.left_stick().y;
                     direction.x = gamepad.left_stick().x;
                 } else {
