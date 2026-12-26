@@ -35,7 +35,7 @@ impl Plugin for SelectPlugin {
 
 #[derive(Component, Default)]
 struct ReadyCheck {
-    pub start_time: f32,
+    start_time: f32,
     start_timer: f32,
 }
 
@@ -57,9 +57,9 @@ fn update_readiness(
         if !slots.0.iter().flatten().all(|slot| slot.ready) || slots.0.iter().flatten().count() == 0 { 
             ready.1.0 = String::from("Waiting for players...");
         } else if slots.0.iter().flatten().count() == 1 {
-            ready.1.0 = String::from("Not enough players...");
+            ready.1.0 = String::from("Not enough players");
         } else {
-            ready.1.0 = String::from("Not enough teams...");
+            ready.1.0 = String::from("Not enough teams");
         }
     }
 }
