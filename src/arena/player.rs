@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use crate::state::GameState;
 
-pub enum PlayerShape{
+pub enum PlayerShape {
     Circle,
     Triangle,
     Square,
@@ -68,6 +68,7 @@ pub struct GamepadControlScheme {
     pub shoot_down: GamepadButton,
     pub ability: GamepadButton,
     pub swap_weapon: GamepadButton,
+    pub join: GamepadButton,
 }
 
 pub const GAMEPAD_CONTROL_SCHEMES: GamepadControlScheme = GamepadControlScheme {
@@ -81,6 +82,7 @@ pub const GAMEPAD_CONTROL_SCHEMES: GamepadControlScheme = GamepadControlScheme {
     shoot_down: GamepadButton::South,
     ability: GamepadButton::RightTrigger,
     swap_weapon: GamepadButton::LeftTrigger,
+    join: GamepadButton::South,
 };
 
 pub const COLORS_COUNT: usize = 4;
@@ -110,7 +112,7 @@ pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Update, move_player.run_if(in_state(GameState::Arena)));
+        app.add_systems(FixedUpdate, move_player.run_if(in_state(GameState::Arena)));
     }
 }
 
