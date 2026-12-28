@@ -3,12 +3,13 @@ use avian2d::prelude::*;
 use crate::{select::PlayerSlots, state::*};
 
 pub mod player;
+mod bullet;
 
 pub struct ArenaPlugin;
 
 impl Plugin for ArenaPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((player::PlayerPlugin, PhysicsPlugins::default().with_length_unit(100.)))
+        app.add_plugins((player::PlayerPlugin, bullet::BulletPlugin, PhysicsPlugins::default().with_length_unit(100.)))
             .insert_resource(Gravity::ZERO)
             .insert_resource(DefaultFriction(Friction::ZERO))
             .add_systems(OnEnter(GameState::Arena), initiate_arena);

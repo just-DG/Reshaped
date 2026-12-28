@@ -54,10 +54,10 @@ pub const KEYBOARD_CONTROL_SCHEMES: [KeyboardControlScheme; 2] = [
         move_right: KeyCode::KeyD,
         move_up: KeyCode::KeyW,
         move_down: KeyCode::KeyS,
-        shoot_left: KeyCode::KeyH,
-        shoot_right: KeyCode::KeyK,
-        shoot_up: KeyCode::KeyU,
-        shoot_down: KeyCode::KeyJ,
+        shoot_left: KeyCode::KeyJ,
+        shoot_right: KeyCode::KeyL,
+        shoot_up: KeyCode::KeyI,
+        shoot_down: KeyCode::KeyK,
         swap_weapon: KeyCode::KeyQ,
         ability: KeyCode::Space,
     },
@@ -121,9 +121,17 @@ pub const COLOR_NAMES: [&str; COLORS_COUNT] = [
 
 const TURN_SPEED: f32 = 18.;
 
+const BUMP_STRENGTH: f32 = 1500.;
+const KNOCKBACK_DECAY: f32 = 10.;
+const STUN_KNOCKBACK: f32 = 800.;
+
+#[derive(Component, Default)]
+pub struct Knockback(pub Vec2);
+
 #[derive(Component)]
 pub struct Player {
     pub shape: PlayerShape,
+    pub color: Color,
     pub hp: f32,
     pub control_scheme: PlayerControlScheme,
 }
@@ -133,7 +141,7 @@ pub struct PlayerPlugin;
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(FixedUpdate, 
-            (move_player, manage_rotation)
+            (bump_players, move_player, manage_rotation)
             .chain()
             .run_if(in_state(GameState::Arena))
         );
@@ -168,12 +176,15 @@ pub fn spawn_player(
     commands.spawn((
         Player {
             shape,
+            color,
             hp: shape.stats().max_hp,
             control_scheme
         },
         RigidBody::Dynamic,
         collider,
         LockedAxes::ROTATION_LOCKED,
+        Knockback::default(),
+        CollisionEventsEnabled,
         Mesh2d(mesh),
         MeshMaterial2d(materials.add(Color::srgb(srgb.red * 3.5, srgb.green * 3.5, srgb.blue * 3.5))),
         Transform::from_translation(spawn_pos.extend(2.)),
@@ -182,7 +193,6 @@ pub fn spawn_player(
 }
 
 /// A regular polygon that is exactly `width` wide.
-/// Only valid for an odd number of sides (triangle, pentagon, ...).
 /// `RegularPolygon::new` takes the center-to-corner distance, so the width
 /// has to be converted first.
 fn polygon_with_width(width: f32, sides: u32) -> RegularPolygon {
@@ -191,11 +201,12 @@ fn polygon_with_width(width: f32, sides: u32) -> RegularPolygon {
 }
 
 fn move_player(
-    players: Query<(&mut LinearVelocity, &Player)>,
+    players: Query<(&mut LinearVelocity, &Player, &mut Knockback)>,
     input: Res<ButtonInput<KeyCode>>,
     gamepads: Query<(Entity, &Gamepad)>,
+    time: Res<Time>,
 ) {
-    for (mut velocity, player) in players {
+    for (mut velocity, player, mut knockback) in players {
         let mut direction = Vec2::ZERO;
 
         if let PlayerControlScheme::Keyboard(idx) = player.control_scheme {
@@ -214,22 +225,47 @@ fn move_player(
             }
         }
 
-        velocity.0 = direction.normalize_or_zero() * 700. * player.shape.stats().move_speed;
+        knockback.0 *= (-KNOCKBACK_DECAY * time.delta_secs()).exp();
+        let control = 1. - (knockback.0.length() / STUN_KNOCKBACK).min(1.);
+        let walking = direction.normalize_or_zero() * 700. * player.shape.stats().move_speed * control;
+        velocity.0 = walking + knockback.0;
+
+        //velocity.0 = direction.normalize_or_zero() * 700. * player.shape.stats().move_speed;
+    }
+}
+
+fn bump_players(
+    mut collisions: MessageReader<CollisionStart>,
+    mut players: Query<(&Position, &ComputedMass, &mut Knockback)>,
+) {
+    for collision in collisions.read() {
+        let Ok([(a_pos, a_mass, mut a_knock), (b_pos, b_mass, mut b_knock)]) =
+            players.get_many_mut([collision.collider1, collision.collider2])
+        else {
+            continue;
+        };
+
+        let direction = (b_pos.0 - a_pos.0).normalize_or(Vec2::X);
+        let total = a_mass.value() + b_mass.value();
+
+        a_knock.0 -= direction * BUMP_STRENGTH * b_mass.value() / total;
+        b_knock.0 += direction * BUMP_STRENGTH * a_mass.value() / total;
     }
 }
 
 fn manage_rotation(
-    players: Query<(&LinearVelocity, &Rotation, &mut AngularVelocity), With<Player>>,
+    players: Query<(&LinearVelocity, &Rotation, &mut AngularVelocity, &Knockback), With<Player>>,
     time: Res<Time>,
 ) {
-    for (velocity, rotation, mut spin) in players {
-        if velocity.length() < 1. {
+    for (velocity, rotation, mut spin, knockback) in players {
+        let walking = velocity.0 - knockback.0;
+        if walking.length() < 1. {
             spin.0 = 0.;
             continue;
         }
 
         let facing = rotation * Vec2::Y;
-        let angle = facing.angle_to(velocity.0);
+        let angle = facing.angle_to(walking);
         spin.0 = (angle / time.delta_secs()).clamp(-TURN_SPEED, TURN_SPEED);
     }
 }
