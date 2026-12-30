@@ -4,12 +4,13 @@ use crate::{select::PlayerSlots, state::*};
 
 pub mod player;
 mod bullet;
+mod hud;
 
 pub struct ArenaPlugin;
 
 impl Plugin for ArenaPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((player::PlayerPlugin, bullet::BulletPlugin, PhysicsPlugins::default().with_length_unit(100.)))
+        app.add_plugins((player::PlayerPlugin, bullet::BulletPlugin, hud::HudPlugin, PhysicsPlugins::default().with_length_unit(100.)))
             .insert_resource(Gravity::ZERO)
             .insert_resource(DefaultFriction(Friction::ZERO))
             .add_systems(OnEnter(GameState::Arena), initiate_arena);
@@ -25,13 +26,8 @@ fn initiate_arena(
     for (idx, slot) in slots.0.iter().enumerate() {
         let Some(slot) = slot else { continue; };
 
-        let shape = match idx {
-            0 => { player::PlayerShape::Circle }
-            1 => { player::PlayerShape::Square }
-            2 => { player::PlayerShape::Triangle }
-            _ => { player::PlayerShape::Pentagon }
-        };
+        let shape = player::PlayerShape::from_index(idx);
 
-        player::spawn_player(&mut commands, &mut meshes, &mut materials, shape, 50., Vec2::new(150. * idx as f32, 150. * idx as f32), slot.scheme, player::PLAYER_COLORS[slot.color]);
+        player::spawn_player(&mut commands, &mut meshes, &mut materials, idx, shape, 50., Vec2::new(150. * idx as f32, 150. * idx as f32), slot.scheme, player::PLAYER_COLORS[slot.color]);
     }
 }

@@ -7,7 +7,7 @@ use crate::state::GameState;
 
 pub struct PlayerStats {
     move_speed: f32,
-    max_hp: f32,
+    pub max_hp: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -19,6 +19,15 @@ pub enum PlayerShape {
 }
 
 impl PlayerShape {
+    pub fn from_index(idx: usize) -> Self {
+        match idx {
+            0 => PlayerShape::Circle,
+            1 => PlayerShape::Square,
+            2 => PlayerShape::Triangle,
+            _ => PlayerShape::Pentagon
+        }
+    }
+
     pub fn stats(&self) -> PlayerStats {
         match self {
             PlayerShape::Circle => PlayerStats { move_speed: 1., max_hp: 100. },
@@ -130,6 +139,7 @@ pub struct Knockback(pub Vec2);
 
 #[derive(Component)]
 pub struct Player {
+    pub slot: usize,
     pub shape: PlayerShape,
     pub color: Color,
     pub hp: f32,
@@ -152,6 +162,7 @@ pub fn spawn_player(
     commands: &mut Commands,
     meshes: &mut ResMut<Assets<Mesh>>,
     materials: &mut ResMut<Assets<ColorMaterial>>,
+    slot: usize,
     shape: PlayerShape,
     size: f32,
     spawn_pos: Vec2,
@@ -175,6 +186,7 @@ pub fn spawn_player(
 
     commands.spawn((
         Player {
+            slot,
             shape,
             color,
             hp: shape.stats().max_hp,
